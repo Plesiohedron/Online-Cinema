@@ -1,0 +1,78 @@
+{
+  "uid": "movie-analytics-dash",
+  "title": "Online Cinema — агрегаты (CH)",
+  "tags": ["cinema", "clickhouse"],
+  "timezone": "browser",
+  "schemaVersion": 38,
+  "version": 1,
+  "refresh": "1m",
+  "time": { "from": "now-30d", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "table",
+      "title": "Retention Cohort Heatmap (%)",
+      "gridPos": { "h": 11, "w": 24, "x": 0, "y": 0 },
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "ch-movie" },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-clickhouse-datasource", "uid": "ch-movie" },
+          "refId": "A",
+          "editorType": "sql",
+          "rawSql": "SELECT formatDateTime(cohort_date, '%F') AS Cohort, round(maxIf(rate, day_offset=0) * 100, 1) AS \"D0\", round(maxIf(rate, day_offset=1) * 100, 1) AS \"D1\", round(maxIf(rate, day_offset=2) * 100, 1) AS \"D2\", round(maxIf(rate, day_offset=3) * 100, 1) AS \"D3\", round(maxIf(rate, day_offset=4) * 100, 1) AS \"D4\", round(maxIf(rate, day_offset=5) * 100, 1) AS \"D5\", round(maxIf(rate, day_offset=6) * 100, 1) AS \"D6\", round(maxIf(rate, day_offset=7) * 100, 1) AS \"D7\" FROM v_cohort_retention GROUP BY cohort_date ORDER BY cohort_date DESC LIMIT 20",
+          "format": 1
+        }
+      ],
+      "options": { "showHeader": true, "cellHeight": "sm" },
+      "fieldConfig": { "defaults": { "custom": { "align": "auto" } }, "overrides": [] }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "DAU (последняя суточная дата в метриках)",
+      "gridPos": { "h": 5, "w": 8, "x": 0, "y": 11 },
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "ch-movie" },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-clickhouse-datasource", "uid": "ch-movie" },
+          "refId": "A",
+          "rawSql": "SELECT argMax(value, computed_at) as dau FROM analytics_metrics_daily WHERE metric_name = 'dau' AND dimension = ''",
+          "format": 1
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "none", "displayName": "DAU" } }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Конверсия (VIEW_FINISHED / VIEW_STARTED)",
+      "gridPos": { "h": 5, "w": 8, "x": 8, "y": 11 },
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "ch-movie" },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-clickhouse-datasource", "uid": "ch-movie" },
+          "refId": "A",
+          "rawSql": "SELECT argMax(value, computed_at) AS conv FROM analytics_metrics_daily WHERE metric_name = 'view_conversion' AND dimension = ''",
+          "format": 1
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "percentunit" } }
+    },
+    {
+      "id": 4,
+      "type": "table",
+      "title": "Топ фильмов (счётчики завершённых просмотров)",
+      "gridPos": { "h": 7, "w": 8, "x": 16, "y": 11 },
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "ch-movie" },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-clickhouse-datasource", "uid": "ch-movie" },
+          "refId": "A",
+          "rawSql": "SELECT dimension AS movie_id, max(value) AS finished_views FROM analytics_metrics_daily WHERE metric_name = 'top_movie_count' GROUP BY movie_id ORDER BY finished_views DESC LIMIT 5",
+          "format": 1
+        }
+      ]
+    }
+  ],
+  "templating": { "list": [] }
+}
